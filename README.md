@@ -1,5 +1,12 @@
 # HAOS-kiosk
 
+> **Fork notice:** This repository is a fork of the original
+> [HAOS-kiosk](https://github.com/puterboy/HAOS-kiosk) add-on by
+> [Jeff Kosowsky](https://github.com/puterboy). This fork is maintained at
+> [fmasar/HAOS-kiosk](https://github.com/fmasar/HAOS-kiosk); for the original
+> project, releases, and upstream documentation, see
+> [puterboy/HAOS-kiosk](https://github.com/puterboy/HAOS-kiosk).
+
 Display HA dashboards in kiosk mode directly on your HAOS server.
 
 ## Author: Jeff Kosowsky (version: 1.3.2, April 2026)
@@ -34,11 +41,11 @@ touchpad so long as its `/dev/input/eventN` number is less than 25.
 
 **NOTE:** If you encounter issues with the Add-on, please first check the
 HAOSKiosk github
-[issues page](https://github.com/puterboy/HAOS-kiosk/issues) (open and
+[issues page](https://github.com/fmasar/HAOS-kiosk/issues) (open and
 closed), then try the testing branch (add the following url to the
-repository: https://github.com/puterboy/HAOS-kiosk#testing). If still
+repository: https://github.com/fmasar/HAOS-kiosk#testing). If still
 please file an
-[issue on github](https://github.com/puterboy/HAOS-kiosk/issues) and
+[issue on github](https://github.com/fmasar/HAOS-kiosk/issues) and
 \*\*include full details of your setup (including computer hardware and
 display type details)and what you did along with a complete log.
 
@@ -46,9 +53,12 @@ Note you can use the `screenshot` REST API or keybinding (`Ctl+Alt+k`) or
 touch gesture (Quadruple 3 finger tap) to save a screenshot to
 `/media/screenshots`
 
-### If you appreciate my efforts:
+### Support the original author
 
-[![Buy Me a Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://www.buymeacoffee.com/puterboy)
+This fork builds on [Jeff Kosowsky](https://github.com/puterboy)'s original
+HAOS-kiosk work. If you find it useful, please consider
+[buying the original author a coffee](https://www.buymeacoffee.com/puterboy).
+Donations through that link go to Jeff, not to the maintainer of this fork.
 
 ______________________________________________________________________
 
@@ -56,13 +66,13 @@ ______________________________________________________________________
 
 1. Click the **ADD ADD-ON REPOSITORY** button below.
 
-   [![Open your Home Assistant instance and show the add Add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fputerboy%2FHAOS-kiosk)
+   [![Open your Home Assistant instance and show the add Add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Ffmasar%2FHAOS-kiosk)
 
    - Click **Add → Close** (You might need to enter the **internal IP
      address** of your Home Assistant instance first) *or* go to the
      **Add-on store**.
    - Click **⋮ → Repositories**
-   - Fill in `https://github.com/puterboy/HAOS-kiosk`
+   - Fill in `https://github.com/fmasar/HAOS-kiosk`
    - Click **Add → Close**
 
 2. Click on the Add-on, press **Install** and wait until the Add-on is
@@ -76,7 +86,7 @@ ______________________________________________________________________
 **If you are having trouble installing the add-on or getting displays and
 touchscreens working, please see the **TROUBLESHOOTING** section below as
 well as the github issues page
-(https://github.com/puterboy/HAOS-kiosk/issues) as many common issues have
+(https://github.com/fmasar/HAOS-kiosk/issues) as many common issues have
 already been addressed and resolved**
 
 ______________________________________________________________________
