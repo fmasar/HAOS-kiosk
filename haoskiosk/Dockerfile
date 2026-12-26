@@ -26,6 +26,7 @@ RUN apk update && apk add --no-cache \
      xdotool \
      xinput \
      xrandr \
+     xrefresh \
      xset \
 #     xev \
      libxkbcommon \

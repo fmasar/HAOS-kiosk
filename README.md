@@ -129,6 +129,16 @@ Recommended because with the default RPi config, console errors *may*
 overwrite the dashboard.\
 (Default: 600 seconds)
 
+### Refresh Method
+
+Action to take when the Browser Refresh interval elapses.\
+Options include: (Default: Redraw)
+
+- Reload browser page (`reload`)
+- Redraw X screen (`redraw`), which uses `xrefresh` to repaint the screen
+  without reloading the dashboard. This may clear console text without
+  reloading the page, but does not stop the console from overwriting it again.
+
 ### Screen Timeout
 
 Time before screen blanks in seconds. Set to `0` to never timeout.

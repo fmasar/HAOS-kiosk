@@ -62,6 +62,7 @@ local defaults = {
     LOGIN_DELAY = 1,
     ZOOM_LEVEL = 100,
     BROWSER_REFRESH = 600,
+    REFRESH_METHOD = "redraw",
                         }
 local username = os.getenv("HA_USERNAME") or defaults.HA_USERNAME
 local password = os.getenv("HA_PASSWORD") or defaults.HA_PASSWORD
@@ -129,10 +130,16 @@ if browser_refresh < 0 then
     browser_refresh = defaults.BROWSER_REFRESH
 end
 
+local refresh_method = os.getenv("REFRESH_METHOD") or defaults.REFRESH_METHOD
+if refresh_method ~= "reload" and refresh_method ~= "redraw" then
+    msg.warn("Invalid REFRESH_METHOD value: '%s'; defaulting to %s", tostring(refresh_method), defaults.REFRESH_METHOD)
+    refresh_method = defaults.REFRESH_METHOD
+end
+
 local onscreen_keyboard = os.getenv("ONSCREEN_KEYBOARD") == "true"
 
-msg.info("USERNAME=%s; URL=%s; DARK_MODE=%s; SIDEBAR=%s; THEME=%s; LOGIN_DELAY=%.1f, ZOOM_LEVEL=%d, BROWSER_REFRESH=%d,  ONSCREEN_KEYBOARD=%s",
-    username, ha_url, tostring(dark_mode), sidebar, theme, login_delay, zoom_level, browser_refresh, tostring(onscreen_keyboard))
+msg.info("USERNAME=%s; URL=%s; DARK_MODE=%s; SIDEBAR=%s; THEME=%s; LOGIN_DELAY=%.1f, ZOOM_LEVEL=%d, BROWSER_REFRESH=%d, REFRESH_METHOD=%s, ONSCREEN_KEYBOARD=%s",
+    username, ha_url, tostring(dark_mode), sidebar, theme, login_delay, zoom_level, browser_refresh, refresh_method, tostring(onscreen_keyboard))
 
 -- -----------------------------------------------------------------------
 -- Forward console messages to stdout
@@ -438,7 +445,7 @@ webview.add_signal("init", function(view)
                 refresh_timer = timer { interval = browser_refresh * 1000 }
                 refresh_timer:add_signal("timeout", function(t)
                     if not view.is_alive then
-                        msg.info("DEBUG: Skipping reload - webview not alive [shouldn't happen]")
+                        msg.info("DEBUG: Skipping refresh - webview not alive [shouldn't happen]")
                         return
                     end
 
@@ -450,6 +457,14 @@ webview.add_signal("init", function(view)
 			return
                     end
 		    ]=]
+
+                    if refresh_method == "redraw" then
+                        msg.info("REDRAWING: xrefresh")
+                        luakit.spawn("xrefresh")
+                        t:stop()
+                        t:start()
+                        return
+                    end
 
   		    hard_reload_count = hard_reload_count + 1
   		    local bypass_cache = (hard_reload_count % HARD_RELOAD_FREQ == 0)  -- Hard reload  every 10th

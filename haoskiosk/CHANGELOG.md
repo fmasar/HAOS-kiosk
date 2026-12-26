@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.9 - December 2026
+
+- Added `refresh_method` option to choose between reloading the browser page
+  (`reload`) and redrawing the X screen (`redraw` via `xrefresh`) when the
+  browser refresh interval elapses. Default is `redraw`.
+
 ## v1.3.2 - April 2026
 
 - Added explicit BUILD_FROM location to Dockerfile for ha core 2026.04+

@@ -28,6 +28,13 @@ configuration:
     description: |
       Browser refresh interval in seconds; 0 for never [Default: 600]
       Note: Recommended since on RPi, console messages can overwrite browser
+  refresh_method:
+    name: "Refresh Method"
+    description: |
+      Action to take when the refresh interval elapses [Default: Redraw]
+    items:
+      reload: "Reload browser page"
+      redraw: "Redraw X screen (xrefresh)"
   screen_timeout:
     name: "Screen Timeout"
     description: "Time in seconds until screen blanks; 0 for never [Default: 0]"
