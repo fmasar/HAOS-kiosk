@@ -1,0 +1,151 @@
+---
+configuration:
+  ha_username:
+    name: "Uživatelské jméno HA"
+    description: "Uživatelské jméno pro přihlášení k Home Assistant [povinné]"
+  ha_password:
+    name: "Heslo HA"
+    description: "Heslo pro přihlášení k Home Assistant [povinné]"
+  ha_url:
+    name: "Adresa URL HA"
+    description: |
+      Základní adresa URL Home Assistant [výchozí: http://localhost:8123]
+      Poznámka: Obvykle by nemělo být nutné ji měnit, protože prohlížeč běží na
+      serveru 'localhost'
+  ha_dashboard:
+    name: "Panel HA"
+    description: 'Cesta k panelu (část adresy za "URL HA") [výchozí: ""]'
+  login_delay:
+    name: "Prodleva přihlášení"
+    description: |
+      Doba čekání na načtení přihlašovací stránky v sekundách [výchozí: 1.0]
+      Poznámka: Často lze nastavit na '0'
+  zoom_level:
+    name: "Úroveň přiblížení"
+    description: "Faktor přiblížení 100 = 100 % [výchozí: 100]"
+  browser_refresh:
+    name: "Obnovování prohlížeče"
+    description: |
+      Interval obnovování prohlížeče v sekundách; 0 znamená nikdy neobnovovat
+      [výchozí: 600]
+      Poznámka: Doporučujeme, protože na RPi mohou konzolové zprávy přepsat
+      obsah prohlížeče
+  refresh_method:
+    name: "Způsob obnovení"
+    description: |
+      Akce provedená po uplynutí intervalu obnovení [výchozí: Překreslení]
+    items:
+      reload: "Znovu načíst stránku prohlížeče"
+      redraw: "Překreslit obrazovku X (xrefresh)"
+  screen_timeout:
+    name: "Časový limit obrazovky"
+    description: |
+      Doba v sekundách do vypnutí obrazovky; 0 znamená nikdy nevypnout
+      [výchozí: 0]
+  output_number:
+    name: "Číslo výstupu"
+    description: |
+      Vyberte, který z *připojených* obrazových výstupů se má použít.
+      Pro první připojený výstup nastavte 1. [výchozí: 1]
+  dark_mode:
+    name: "Tmavý režim"
+    description: |
+      Při hodnotě `True` upřednostňovat tmavý režim, je-li podporován
+      [výchozí: True]
+  ha_theme:
+    name: "Téma HA"
+    description: 'Volitelné téma HA [výchozí: ""]'
+  ha_sidebar:
+    name: "Postranní panel HA"
+    description: "Stav levého postranního panelu [výchozí: Žádný]"
+    items:
+      full: "Plný"
+      narrow: "Úzký"
+      none: "Žádný"
+  rotate_display:
+    name: "Otočení displeje"
+    description: "Otočit displej [výchozí: Normální]"
+    items:
+      normal: "Normální (bez otočení)"
+      left: "Vlevo (90° proti směru hodinových ručiček)"
+      right: "Vpravo (90° po směru hodinových ručiček)"
+      inverted: "Převrácený (180°)"
+  map_touch_inputs:
+    name: "Mapování dotykových vstupů"
+    description: |
+      Je-li `True`, namapují se všechny dotykové polohovací vstupy na vybraný
+      obrazový výstup. Zejména to zajistí, že se dotyková vstupní zařízení
+      otáčejí stejně jako obrazový výstup. [výchozí: True]
+  cursor_timeout:
+    name: "Časový limit kurzoru"
+    description: |
+      Doba v sekundách, po jejímž uplynutí se kurzor po posledním pohybu myši
+      nebo dotyku znovu skryje. Nastavením na '0' bude kurzor vždy viditelný.
+      Nastavením na '-1' se kurzor nikdy nezobrazí. [výchozí: 5 sekund]
+  keyboard_layout:
+    name: "Rozložení klávesnice"
+    description: "Nastavení rozložení a jazyka klávesnice [výchozí: us]"
+  onscreen_keyboard:
+    name: "Obrazovková klávesnice"
+    description: "Zobrazit obrazovkovou klávesnici pro zadávání textu [výchozí: True]"
+  save_onscreen_config:
+    name: "Ukládání nastavení obrazovkové klávesnice"
+    description: |
+      Ukládat a obnovovat změny nastavení obrazovkové klávesnice [výchozí: True]
+  xorg_conf:
+    name: "Soubor xorg.conf"
+    description: |
+      Vložit vlastní kód souboru 'xorg.conf' [výchozí: ""]
+  xorg_append_replace:
+    name: "Přidat na konec nebo nahradit"
+    description: |
+      Zvolte, zda se má obsah přidat na konec původního souboru 'xorg.conf',
+      nebo jej nahradit [výchozí: Přidat na konec]
+    items:
+      append: "Přidat na konec"
+      replace: "Nahradit"
+  audio_sink:
+    name: "Zvukový výstup"
+    description: "Výběr zvukového výstupu [výchozí: Automaticky]"
+    items:
+      auto: "Automaticky"
+      hdmi: "HDMI"
+      usb: "USB"
+      none: "Žádný"
+  rest_ip:
+    name: "IP adresa REST API"
+    description: |
+      IP adresa, na níž má server REST API naslouchat [výchozí: `127.0.0.1`]
+      POZOR: Nastavením na `0.0.0.0` povolíte příjem požadavků odkudkoli,
+      COŽ PŘEDSTAVUJE BEZPEČNOSTNÍ RIZIKO.
+  rest_port:
+    name: "Port REST API"
+    description: |
+      Port serveru REST API (1024-49151) [výchozí: 8080]
+  rest_bearer_token:
+    name: "Autorizační token REST API"
+    description: |
+      Volitelný autorizační token pro REST API [výchozí: ""].
+      Pokud je nastaven, přidejte do volání REST API řádek
+      -H "Authorization: Bearer <REST_BEARER_TOKEN>"
+  gestures:
+    name: "Seznam příkazů gest"
+    description: |
+      Přidejte dvojice klíč–hodnota, kde klíčem je řetězec gesta podobný JSON
+      a hodnotou je příkaz gesta. Formátování najdete v README. Dřívější klíče
+      mají přednost před pozdějšími.
+  command_whitelist:
+    name: "Regulární výraz pro povolené příkazy"
+    description: |
+      Regulární výraz uživatelských příkazů, které lze spustit přes REST API
+      a použít v příkazech gest. Podrobnosti najdete v README.
+  vnc_server:
+    name: "Heslo serveru VNC"
+    description: |
+      Spustit server VNC na portu 5900, pokud není heslo prázdné. Pokud je heslo
+      nastaveno na '-', nebude vyžadováno žádné heslo. *Používejte obezřetně*
+  debug_mode:
+    name: "Režim ladění"
+    description: |
+      Spustit X a Openbox, ale ne prohlížeč Luakit. [výchozí: False]
+      Ruční přístup pomocí: sudo docker exec -it addon_haoskiosk bash

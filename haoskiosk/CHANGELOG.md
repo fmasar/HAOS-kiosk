@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.10 - December 2026
+
+- Added Czech (`cs`) translation of the add-on configuration options. English
+  (`en`) remains available.
+- Fixed the translation key for the `rest_bearer_token` option and the
+  container access command in the debug mode description.
+
 ## v1.3.9 - December 2026
 
 - Added `refresh_method` option to choose between reloading the browser page
