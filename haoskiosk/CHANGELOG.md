@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.3.11 - December 2026
+
+- Use DPMS only for screen timeout instead of enabling both the X screensaver
+  and DPMS with the same timeout. Disable the X screensaver explicitly and keep
+  DPMS enabled/disabled consistently in `display_on` and `display_off`.
+- Detect display wake transitions, re-apply touch input mapping, and restart the
+  `xinput` parser with clean gesture state after wake.
+- Reset stale gesture state when `xinput` restarts and add display-state,
+  touch-while-off, and `xinput` lifecycle/error logging for diagnosing future
+  touch wake failures.
+
 ## v1.3.10 - December 2026
 
 - Added Czech (`cs`) translation of the add-on configuration options. English

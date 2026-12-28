@@ -493,17 +493,17 @@ async def handle_display_on(data: Payload) -> dict[str, Any]:
     """Turn display on, optionally set blanking timeout. If 0, then disables timeout"""
     blank_timeout = data.get("timeout")
 
-    cmds = [ ["xset", "dpms", "force", "on"] ]
+    cmds = [ ["xset", "dpms", "force", "on"], ["xset", "s", "off"], ["xset", "s", "noblank"] ]
     log_msg = ""
     if blank_timeout is None:
         pass
     elif blank_timeout == 0:
-        cmds += [ ["xset", "s", "off"], ["xset", "-dpms"] ]
-        log_msg = " Screen timeout disabled"
+        cmds += [ ["xset", "-dpms"] ]
+        log_msg = " Screen timeout disabled (DPMS disabled)"
     elif blank_timeout > 0:
         t = str(blank_timeout)
-        cmds += [ ["xset", "s", t], ["xset", "dpms", t, t, t] ]
-        log_msg = f" Screen timeout: {blank_timeout}s"
+        cmds += [ ["xset", "+dpms"], ["xset", "dpms", "0", "0", t] ]
+        log_msg = f" Screen timeout: {blank_timeout}s (DPMS off only)"
 
     results = [await execute_command(cmd, timeout=SHORT_TIMEOUT, log_prefix="display_on", allow_command=True) for cmd in cmds]
     logging.info("[display_on]%s", log_msg)
@@ -514,6 +514,8 @@ async def handle_display_off(data: Payload) -> dict[str, Any]:  # pylint: disabl
     """Force display off immediately."""
     result = await execute_command(["xset", "dpms", "force", "off"],
                                    timeout=SHORT_TIMEOUT, log_prefix="display_off", allow_command=True)
+    if result["success"]:
+        logging.info("[display_off] Forced display off")
     return {"success": result["success"]}
 
 @register_function("xset", required=["args"], validators={"args": lambda x: isinstance(x, str) and bool(x.strip())})

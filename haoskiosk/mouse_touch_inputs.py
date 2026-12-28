@@ -355,6 +355,7 @@ import inspect
 import json
 import os
 import re
+import signal
 import subprocess
 import shlex
 import shutil
@@ -376,6 +377,8 @@ __copyright__ = "Copyright 2025-2026 Jeff Kosowsky"
 #### User Configuration
 
 XINPUT_RESTART_DELAY: int     = 5    # Seconds before restarting xinput after crash
+XINPUT_WAKE_RESTART_DELAY: float = 0.2  # Seconds before restarting xinput after display wake
+DISPLAY_STATE_FILE: str       = "/tmp/haoskiosk_display_state"
 CMD_TIMEOUT: int | None       = 30   # Seconds before spawned action command timesout or None if no timeout
 GESTURE_CMDS_FILES: list[str] = ["/data/options.json", "gesture_commands.json"]
 DEFAULT_LAUNCH_URL = f"{(os.getenv('HA_URL') or 'about:blank').rstrip('/')}/{os.getenv('HA_DASHBOARD') or ''}".strip('/')
@@ -674,15 +677,15 @@ def handle_display_on(blank_timeout: int | None = None, timeout: int | None = No
     """Turn display on, optionally set blanking timeout. If 0, then disables timeout"""
 
     descr = _cmd_name
-    cmds = [ ["xset", "dpms", "force", "on"] ]
+    cmds = [ ["xset", "dpms", "force", "on"], ["xset", "s", "off"], ["xset", "s", "noblank"] ]
     if blank_timeout is not None:
         if blank_timeout == 0:
-            cmds += [ ["xset", "s", "off"], ["xset", "-dpms"] ]
-            descr += ": blanking disabled"
+            cmds += [ ["xset", "-dpms"] ]
+            descr += ": blanking disabled (DPMS disabled)"
         elif blank_timeout > 0:
             t = str(blank_timeout)
-            cmds += [ ["xset", "s", t], ["xset", "dpms", t, t, t] ]
-            descr += f": blanking set to {blank_timeout} seconds"
+            cmds += [ ["xset", "+dpms"], ["xset", "dpms", "0", "0", t] ]
+            descr += f": blanking set to {blank_timeout} seconds (DPMS off only)"
     for cmd in cmds:
         _run_subprocess(cmd, shell=False, timeout=timeout, description=descr)
 
@@ -2219,6 +2222,18 @@ class ContactGroup(RegistryMixin):
                 if dev_id == device_id:
                     ContactGroup.unregister(key)
 
+    @classmethod
+    def reset_all_state(cls) -> tuple[int, int]:
+        """Clear all contact group state, returning (total_groups, incomplete_groups)."""
+        with _registry_lock:
+            reg = cls._registry()
+            total = len(reg)
+            incomplete = sum(1 for group in reg.values() if not group.is_complete)
+            reg.clear()
+            cls._last_group_added.clear()
+            cls._prev_group_added.clear()
+        return total, incomplete
+
     def add_event(self, contact_id: int, contact_time: float, contact_pos: tuple[int, int], state: ContactState) -> None:
         """Add event for contact_id consisting of current: time, position and state of the specific contact"""
         if contact_id not in self.path:  # Add event to path
@@ -2338,6 +2353,15 @@ class GestureSequence(RegistryMixin):
         if not self.groups:
             raise IndexError("Pop from empty GestureSequence")
         return self.groups.pop()
+
+    @classmethod
+    def reset_all_state(cls) -> int:
+        """Clear all gesture sequence state, returning number of discarded sequences."""
+        with _registry_lock:
+            reg = cls._registry()
+            total = len(reg)
+            reg.clear()
+        return total
 
     def __repr__(self) -> str:
         """Return debug string summary of GestureSequence entry for dev_id."""
@@ -2500,6 +2524,9 @@ class XInputParser:
 
     def __init__(self) -> None:
         self.proc: subprocess.Popen[str] | None = None
+        self._restart_reason: str | None = None
+        self._restart_event = threading.Event()
+        self._stderr_thread: threading.Thread | None = None
         self._start_xinput()
         self.event: XInputEvent | None = None
 
@@ -2512,14 +2539,82 @@ class XInputParser:
             text=True,
             bufsize=1,
         )
-        debug(1, "Starting xinput test-xi2 --root...")
+        debug(0, f"Starting xinput test-xi2 --root (pid={self.proc.pid})")
+        self._stderr_thread = threading.Thread(
+            target=self._drain_stderr, args=(self.proc,), daemon=True
+        )
+        self._stderr_thread.start()
 
-    def _restart_xinput(self) -> None:
-        """Restart xinput if exits (note it can sometimes exit if monitor sleeps(?)))"""
-        if self.proc:
-            self.proc.terminate()
-            self.proc.wait()  # Waits until the process has fully exited
-        time.sleep(XINPUT_RESTART_DELAY)
+    @staticmethod
+    def _drain_stderr(proc: subprocess.Popen[str]) -> None:
+        """Drain xinput stderr so it can never block the process and log errors."""
+        try:
+            if proc.stderr is None:
+                return
+            for line in proc.stderr:
+                text = line.strip()
+                if text:
+                    debug(0, f"xinput stderr: {text}")
+        except Exception:
+            pass
+
+    def request_restart(self, reason: str) -> None:
+        """Request an xinput restart by terminating the current child process."""
+        self._restart_reason = reason
+        self._restart_event.set()
+        proc = self.proc
+        if proc is not None and proc.poll() is None:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
+
+    def _restart_xinput(self, reason: str | None = None) -> None:
+        """Restart xinput after exit/display wake, discarding any stale touch state."""
+        reason = reason or self._restart_reason or "xinput-eof"
+        self._restart_reason = None
+
+        discarded_groups, incomplete_groups = ContactGroup.reset_all_state()
+        discarded_sequences = GestureSequence.reset_all_state()
+
+        proc = self.proc
+        exit_code = None
+        if proc:
+            exit_code = proc.poll()
+            try:
+                if proc.poll() is None:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=2)
+                    except subprocess.TimeoutExpired:
+                        debug(0, f"xinput did not exit after SIGTERM; killing (reason={reason})")
+                        proc.kill()
+                        try:
+                            proc.wait(timeout=2)
+                        except subprocess.TimeoutExpired:
+                            pass
+                else:
+                    proc.wait()
+            except Exception as e:
+                debug(0, f"xinput cleanup warning (reason={reason}): {e}")
+            finally:
+                for stream in (proc.stdout, proc.stderr):
+                    if stream is not None:
+                        try:
+                            stream.close()
+                        except Exception:
+                            pass
+
+        debug(0,
+              f"INFO: xinput restart reason={reason} exit={exit_code} "
+              f"discarded_groups={discarded_groups} incomplete_groups={incomplete_groups} "
+              f"discarded_sequences={discarded_sequences}")
+
+        delay = XINPUT_WAKE_RESTART_DELAY if reason == "display-wake" else XINPUT_RESTART_DELAY
+        if self._restart_event.wait(delay):
+            debug(0, f"INFO: xinput restart delay shortened by new request: {self._restart_reason}")
+        self._restart_event.clear()
+        self._restart_reason = None
         self._start_xinput()
 
     @classmethod
@@ -2798,14 +2893,32 @@ def process_MOTION(ev: XInputEventFilled) -> None:
 #-------------------------------------------------------------------------------
 ### Main event loop
 
+def read_display_state() -> str:
+    """Read display power state written by run.sh display monitor."""
+    try:
+        with open(DISPLAY_STATE_FILE, encoding="utf-8") as f:
+            return f.read().strip().lower()
+    except OSError:
+        return ""
+
 def main() -> None:
     """Main Event Loop"""
     initialize()
 
     parser = XInputParser()
+
+    def handle_usr1(signum: int, frame: Any) -> None:  # pylint: disable=unused-argument
+        request_reason = "display-wake"
+        debug(0, f"INFO: received SIGUSR1 ({signum}); requesting xinput restart ({request_reason})")
+        parser.request_restart(request_reason)
+
+    signal.signal(signal.SIGUSR1, handle_usr1)
+
     for event in parser:
         # PRESS event
         if event.is_press:
+            if read_display_state() == "off":
+                debug(0, f"INFO: touch/button press received while display state=off: {event.sprint()}")
             process_PRESS(event)
 
         # RELEASE event

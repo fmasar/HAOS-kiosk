@@ -440,14 +440,23 @@ fi
 bashio::log.info "$WINMGR window manager started successfully..."
 
 #### Configure screen timeout (Note: DPMS needs to be enabled/disabled *after* starting window manager)
-xset +dpms  #Turn on DPMS
-xset s "$SCREEN_TIMEOUT"
-xset dpms "$SCREEN_TIMEOUT" "$SCREEN_TIMEOUT" "$SCREEN_TIMEOUT"
+# Use DPMS only.  Enabling the X screensaver (`xset s <timeout>`) at the same
+# time as DPMS leaves two independent blanking paths racing on wake and can
+# leave the display/touch input out of sync after a timeout.
+xset s off
+xset s noblank
 if [ "$SCREEN_TIMEOUT" -eq 0 ]; then
-    bashio::log.info "Screen timeout disabled..."
+    xset -dpms
+    bashio::log.info "Screen timeout disabled (X screensaver off, DPMS disabled)..."
 else
-    bashio::log.info "Screen timeout after $SCREEN_TIMEOUT seconds..."
+    xset +dpms
+    xset dpms 0 0 "$SCREEN_TIMEOUT"
+    bashio::log.info "Screen timeout after $SCREEN_TIMEOUT seconds (DPMS off only, X screensaver disabled)..."
 fi
+bashio::log.info "Screen saver / DPMS settings:"
+xset q | sed -n '/^Screen Saver:/,/^$/p; /^DPMS /,/^$/p' | while IFS= read -r line; do
+    bashio::log.info "  $line"
+done
 
 #### Activate (+/- rotate) desired physical output number
 # Detect connected physical outputs
@@ -487,8 +496,15 @@ for OUTPUT in "${OUTPUTS[@]}"; do
     fi
 done
 
-if [ "$MAP_TOUCH_INPUTS" = true ]; then  #Map touch devices to physical output
+map_touch_inputs_to_output() {  #Map touch devices to physical output
+    if [ "$MAP_TOUCH_INPUTS" != true ]; then
+        bashio::log.info "Touch input mapping disabled (map_touch_inputs=$MAP_TOUCH_INPUTS)"
+        return 0
+    fi
+
+    local mapped=0 failed=0
     while IFS= read -r id; do  #Loop through all xinput devices
+        local name xinput_line props result
         name=$(xinput list --name-only "$id" 2>/dev/null)
         xinput_line=$(xinput list "$id" 2>/dev/null)
         [[ "$xinput_line" =~ \[(slave|master)[[:space:]]+keyboard[[:space:]]+\([0-9]+\)\] ]] && continue
@@ -499,11 +515,21 @@ if [ "$MAP_TOUCH_INPUTS" = true ]; then  #Map touch devices to physical output
         # calibration-matrix property for such touch-like devices.
         [[ "${name,,}" =~ (^|[^[:alnum:]_])(touch|touchscreen|stylus)([^[:alnum:]_]|$) ||
            "$props" = *"libinput Calibration Matrix"* ]] || continue  #Not touch-like input
-        xinput map-to-output "$id" "$OUTPUT_NAME" && RESULT="SUCCESS" || RESULT="FAILED"
-        bashio::log.info "Mapping: input device [$id|$name] -->  $OUTPUT_NAME [$RESULT]"
-
+        if xinput map-to-output "$id" "$OUTPUT_NAME"; then
+            result="SUCCESS"
+            mapped=$((mapped + 1))
+        else
+            result="FAILED"
+            failed=$((failed + 1))
+        fi
+        bashio::log.info "Mapping: input device [$id|$name] -->  $OUTPUT_NAME [$result]"
     done < <(xinput list --id-only | sort -n)
-fi
+
+    bashio::log.info "Touch input mapping complete: mapped=$mapped failed=$failed output=$OUTPUT_NAME"
+    [ "$failed" -eq 0 ]
+}
+
+map_touch_inputs_to_output || true
 
 #### Set keyboard layout
 setxkbmap "$KEYBOARD_LAYOUT"
@@ -636,6 +662,30 @@ pactl list short sinks | awk -v def="$sink" '{prefix = ($2 == def) ? "*" : " "; 
 ### Launch Xinput parsing...
 bashio::log.info "Starting Mouse & Touch input gesture command parsing..."
 python3 -u /mouse_touch_inputs.py  -d 1 -w "$COMMAND_WHITELIST" &
+MOUSE_TOUCH_PID=$!
+
+### Monitor display power state transitions for diagnostics and wake recovery
+DISPLAY_STATE_FILE="/tmp/haoskiosk_display_state"
+display_state_monitor() {
+    local prev_state="" raw state
+    while true; do
+        raw=$(xset -q 2>/dev/null | awk '/Monitor is/ {print $3; exit}')
+        state="${raw,,}"
+        if [ -n "$state" ] && [ "$state" != "$prev_state" ]; then
+            bashio::log.info "Display state transition: ${prev_state:-unknown} -> $state"
+            printf '%s\n' "$state" >| "$DISPLAY_STATE_FILE" 2>/dev/null || true
+            if [ "$prev_state" = "off" ] && [ "$state" = "on" ]; then
+                bashio::log.info "Display wake detected: re-applying touch mapping and resetting xinput parser"
+                map_touch_inputs_to_output || true
+                kill -USR1 "$MOUSE_TOUCH_PID" 2>/dev/null || bashio::log.warning "Failed to signal mouse_touch_inputs.py (pid=$MOUSE_TOUCH_PID)"
+            fi
+            prev_state="$state"
+        fi
+        sleep 2
+    done
+}
+printf 'unknown\n' >| "$DISPLAY_STATE_FILE" 2>/dev/null || true
+display_state_monitor &
 
 #### Start  HAOSKiosk REST server
 bashio::log.info "Starting HAOSKiosk REST server..."
